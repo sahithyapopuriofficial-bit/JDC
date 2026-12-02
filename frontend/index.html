@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JS Database Connect — SQLite & Node.js Demo</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">DB</div>
+        <div>
+          <h1>JS DB Connect</h1>
+          <span>SQLite + Express Demo</span>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <button class="nav-item active" data-view="dashboard">
+          <span>📊</span> Dashboard
+        </button>
+        <button class="nav-item" data-view="insert">
+          <span>➕</span> Insert Record
+        </button>
+        <button class="nav-item" data-view="manage">
+          <span>🗂️</span> Manage Records
+        </button>
+        <button class="nav-item" data-view="playground">
+          <span>⚡</span> SQL Playground
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="arch-card">
+          <strong>Architecture Flow</strong>
+          <p>Browser JS ➔ <code>fetch()</code> ➔ Express REST API ➔ <code>better-sqlite3</code> ➔ <code>students.db</code></p>
+        </div>
+        <button id="themeToggle" class="btn btn-secondary w-full">☀️ Toggle Light/Dark</button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- Top Connection Status Bar -->
+      <header class="topbar">
+        <div class="status-pill" id="connectionBadge">
+          <span class="dot"></span>
+          <span id="connectionText">Checking SQLite Connection...</span>
+        </div>
+        <div class="telemetry-bar">
+          <span>Engine: <strong id="engineLabel">—</strong></span>
+          <span>Latency: <strong id="latencyLabel">—</strong></span>
+          <button id="refreshAllBtn" class="btn btn-sm">↻ Sync DB</button>
+        </div>
+      </header>
+
+      <!-- Live SQL Execution Log Banner -->
+      <section class="query-monitor">
+        <span class="badge">LAST SQL EXECUTED</span>
+        <code id="lastSqlBanner">SELECT * FROM students ORDER BY created_at DESC</code>
+        <span class="exec-time" id="lastSqlTime">0.00 ms</span>
+      </section>
+
+      <!-- VIEW 1: DASHBOARD -->
+      <section id="view-dashboard" class="view active">
+        <div class="section-header">
+          <h2>Database Connectivity Overview</h2>
+          <p>Real-time metrics from the Node.js backend and SQLite database engine.</p>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="card kpi-card">
+            <span class="kpi-label">Total Student Records</span>
+            <h3 class="kpi-value" id="kpiTotal">0</h3>
+            <span class="kpi-sub">Stored in <code>students.db</code></span>
+          </div>
+          <div class="card kpi-card">
+            <span class="kpi-label">SELECT Queries</span>
+            <h3 class="kpi-value text-blue" id="kpiSelect">0</h3>
+            <span class="kpi-sub">Read operations executed</span>
+          </div>
+          <div class="card kpi-card">
+            <span class="kpi-label">INSERT / UPDATE</span>
+            <h3 class="kpi-value text-green" id="kpiWrite">0</h3>
+            <span class="kpi-sub">Write & mutation queries</span>
+          </div>
+          <div class="card kpi-card">
+            <span class="kpi-label">DELETE Queries</span>
+            <h3 class="kpi-value text-red" id="kpiDelete">0</h3>
+            <span class="kpi-sub">Records removed</span>
+          </div>
+        </div>
+
+        <div class="dashboard-split">
+          <div class="card">
+            <h3>Records by Department</h3>
+            <div id="deptBreakdown" class="dept-list"></div>
+          </div>
+          <div class="card">
+            <h3>How JavaScript Connects to SQLite</h3>
+            <ol class="flow-steps">
+              <li><strong>Frontend (Browser):</strong> JavaScript collects form input and sends a JSON payload via <code>fetch('/api/students')</code>.</li>
+              <li><strong>Backend (Node + Express):</strong> Receives the HTTP request, validates input, and binds parameters safely to prevent SQL injection.</li>
+              <li><strong>Driver (<code>better-sqlite3</code>):</strong> Executes synchronous C++ bindings directly against <code>database/students.db</code>.</li>
+              <li><strong>Response:</strong> Express returns JSON results and execution latency back to the UI.</li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: INSERT RECORD -->
+      <section id="view-insert" class="view">
+        <div class="section-header">
+          <h2>Insert New Student Record</h2>
+          <p>Sends an HTTP <code>POST /api/students</code> request to execute an SQL <code>INSERT</code> statement.</p>
+        </div>
+
+        <div class="card form-card">
+          <form id="insertForm">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="studentId">Student ID *</label>
+                <input type="text" id="studentId" placeholder="e.g., STU-105" required />
+              </div>
+              <div class="form-group">
+                <label for="studentName">Full Name *</label>
+                <input type="text" id="studentName" placeholder="e.g., Kabir Mehta" required />
+              </div>
+              <div class="form-group">
+                <label for="studentDept">Department *</label>
+                <select id="studentDept" required>
+                  <option value="Computer Science">Computer Science</option>
+                  <option value="Artificial Intelligence">Artificial Intelligence</option>
+                  <option value="Data Science">Data Science</option>
+                  <option value="Electronics & Comm.">Electronics & Comm.</option>
+                  <option value="Mechanical Engineering">Mechanical Engineering</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="studentEmail">Email Address *</label>
+                <input type="email" id="studentEmail" placeholder="e.g., kabir.mehta@university.edu" required />
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Execute INSERT Query</button>
+              <button type="reset" class="btn btn-secondary">Clear Form</button>
+            </div>
+          </form>
+          <div id="insertFeedback" class="feedback-box hidden"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: MANAGE RECORDS -->
+      <section id="view-manage" class="view">
+        <div class="section-header row-between">
+          <div>
+            <h2>Manage Database Records</h2>
+            <p>Live view of the <code>students</code> table with real-time search, update, and delete actions.</p>
+          </div>
+          <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Search by ID, name, dept, or email..." />
+          </div>
+        </div>
+
+        <div class="card table-card">
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Student ID</th>
+                  <th>Name</th>
+                  <th>Department</th>
+                  <th>Email</th>
+                  <th>Created At</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="studentsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: SQL QUERY PLAYGROUND -->
+      <section id="view-playground" class="view">
+        <div class="section-header">
+          <h2>Interactive SQL Query Playground</h2>
+          <p>Run raw SQL queries directly against <code>students.db</code> or test predefined templates.</p>
+        </div>
+
+        <div class="preset-bar">
+          <span>Presets:</span>
+          <button class="btn btn-sm preset-btn" data-sql="SELECT * FROM students;">SELECT All</button>
+          <button class="btn btn-sm preset-btn" data-sql="SELECT department, COUNT(*) AS total_students FROM students GROUP BY department;">GROUP BY Dept</button>
+          <button class="btn btn-sm preset-btn" data-sql="INSERT INTO students (student_id, name, department, email) VALUES ('STU-999', 'Test User', 'Computer Science', 'test999@university.edu');">Sample INSERT</button>
+          <button class="btn btn-sm preset-btn" data-sql="UPDATE students SET department = 'AI & Robotics' WHERE student_id = 'STU-999';">Sample UPDATE</button>
+          <button class="btn btn-sm preset-btn" data-sql="DELETE FROM students WHERE student_id = 'STU-999';">Sample DELETE</button>
+        </div>
+
+        <div class="card">
+          <textarea id="sqlEditor" rows="4" spellcheck="false">SELECT student_id, name, department, email FROM students ORDER BY student_id ASC;</textarea>
+          <div class="form-actions">
+            <button id="runSqlBtn" class="btn btn-primary">▶ Run SQL Query</button>
+            <span id="playgroundMeta" class="meta-text"></span>
+          </div>
+        </div>
+
+        <div class="card table-card mt-1">
+          <h3>Query Output</h3>
+          <div id="playgroundOutput" class="playground-output">
+            <p class="muted">Click "Run SQL Query" to view database output.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Edit Modal -->
+  <div id="editModal" class="modal hidden">
+    <div class="modal-content card">
+      <h3>Edit Student Record (<span id="editIdDisplay"></span>)</h3>
+      <form id="editForm">
+        <input type="hidden" id="editStudentId" />
+        <div class="form-group">
+          <label for="editName">Full Name</label>
+          <input type="text" id="editName" required />
+        </div>
+        <div class="form-group">
+          <label for="editDept">Department</label>
+          <input type="text" id="editDept" required />
+        </div>
+        <div class="form-group">
+          <label for="editEmail">Email</label>
+          <input type="email" id="editEmail" required />
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Save Changes (UPDATE)</button>
+          <button type="button" id="closeModalBtn" class="btn btn-secondary">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

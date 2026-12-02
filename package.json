@@ -1,0 +1,14 @@
+{
+  "name": "js-database-connectivity",
+  "version": "1.0.0",
+  "description": "Interactive JavaScript Database Connectivity & SQL Playground Demo using Node.js, Express, and SQLite",
+  "main": "backend/server.js",
+  "scripts": {
+    "start": "node backend/server.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "cors": "^2.8.5",
+    "express": "^4.21.2"
+  }
+}
